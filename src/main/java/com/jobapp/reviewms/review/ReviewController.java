@@ -1,5 +1,6 @@
 package com.jobapp.reviewms.review;
 
+import com.jobapp.reviewms.review.messaging.ReviewMessageProducer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,9 +11,11 @@ import com.jobapp.reviewms.review.Review;
 @RequestMapping("/reviews")
 public class ReviewController {
     private ReviewService reviewService;
+    private ReviewMessageProducer reviewMessageProducer;
 
-    public ReviewController(ReviewService reviewService) {
+    public ReviewController(ReviewService reviewService,  ReviewMessageProducer reviewMessageProducer) {
         this.reviewService = reviewService;
+        this.reviewMessageProducer = reviewMessageProducer;
     }
 
     @GetMapping
@@ -33,11 +36,14 @@ public class ReviewController {
     public ResponseEntity<String> addReview(@RequestBody Review review, @RequestParam Long companyId) {
         try{
             boolean isAdded = reviewService.addReview(review, companyId);
-            if(isAdded) return new ResponseEntity<>("Review added successfully.", HttpStatus.OK);
+            if(isAdded){
+                reviewMessageProducer.sendMessage(review);
+                return new ResponseEntity<>("Review added successfully.", HttpStatus.OK);
+            }
             return new ResponseEntity<>("Failed to add the review, check if company exists..", HttpStatus.BAD_REQUEST);
         }
         catch(Exception e){
-            return new ResponseEntity<>("Could not add the review.", HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<>("Could not add the review. Failed with the {error} : {" + e + "}" , HttpStatus.BAD_REQUEST);
         }
     }
 
