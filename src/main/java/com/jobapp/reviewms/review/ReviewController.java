@@ -61,4 +61,13 @@ public class ReviewController {
         return new ResponseEntity<>("Review deletion Failed.", HttpStatus.BAD_REQUEST);
     }
 
+    @GetMapping("/averageRating")
+    public ResponseEntity<Double> getAverageRating(@RequestParam Long companyId) {
+        try {
+            List<Review> reviewList = reviewService.getAllReviews(companyId);
+            return new ResponseEntity<>(reviewList.stream().mapToDouble(Review::getRating).average().orElse(0.0),  HttpStatus.OK);
+        } catch (Exception e){
+            return new ResponseEntity<Double>(0.0,HttpStatus.BAD_REQUEST);
+        }
+    }
 }
